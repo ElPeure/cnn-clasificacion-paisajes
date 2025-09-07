@@ -1,0 +1,57 @@
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Conv2D, MaxPooling2D, Flatten, Dense, Dropout
+
+def crear_modelo_cnn(input_shape=(128, 128, 3), num_clases=6):
+    modelo = Sequential([
+        Conv2D(32, (3, 3), activation='relu', input_shape=input_shape),
+        MaxPooling2D(2, 2),
+
+        Conv2D(64, (3, 3), activation='relu'),
+        MaxPooling2D(2, 2),
+
+        Conv2D(128, (3, 3), activation='relu'),
+        MaxPooling2D(2, 2),
+
+        Flatten(),
+        Dense(128, activation='relu'),
+        Dropout(0.5),
+        Dense(num_clases, activation='softmax')
+    ])
+    modelo.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
+    return modelo
+
+------ primera parte -----
+
+from tensorflow.keras.preprocessing.image import ImageDataGenerator
+
+datagen = ImageDataGenerator(rescale=1./255)
+
+train_D1 = datagen.flow_from_directory("/content/drive/MyDrive/Dataset IA 2024-1/D1", target_size=(128, 128), batch_size=32, class_mode='categorical')
+train_D2 = datagen.flow_from_directory("/content/drive/MyDrive/Dataset IA 2024-1/D2", target_size=(128, 128), batch_size=32, class_mode='categorical')
+test_T = datagen.flow_from_directory("/content/drive/MyDrive/Dataset IA 2024-1/T", target_size=(128, 128), batch_size=32, class_mode='categorical', shuffle=False)
+
+
+modelo_D1 = crear_modelo_cnn()
+modelo_D1.fit(train_D1, epochs=10, validation_data=test_T)
+
+modelo_D2 = crear_modelo_cnn()
+modelo_D2.fit(train_D2, epochs=10, validation_data=test_T)
+
+----- tercera parte ------
+
+from sklearn.metrics import classification_report, confusion_matrix
+import numpy as np
+
+# Evaluación con T
+pred_D1 = modelo_D1.predict(test_T)
+pred_classes_D1 = np.argmax(pred_D1, axis=1)
+true_classes = test_T.classes
+
+print("=== Resultados Modelo D1 ===")
+print(classification_report(true_classes, pred_classes_D1))
+
+pred_D2 = modelo_D2.predict(test_T)
+pred_classes_D2 = np.argmax(pred_D2, axis=1)
+
+print("=== Resultados Modelo D2 ===")
+print(classification_report(true_classes, pred_classes_D2))
